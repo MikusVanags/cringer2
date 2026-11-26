@@ -30,6 +30,7 @@ npm-debug.log*
 # Temporary files
 tmp*
 
-#claude settings
-.claude/
-.claude/settings.local.json
+#claude settings - exclude settings but allow skills
+**/.claude/*
+!**/.claude/skills/
+**/.claude/settings.local.json
