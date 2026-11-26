@@ -47,28 +47,46 @@ export interface FraudAnalysis {
 // -----------------------------------------------------------------------------
 
 export async function analyzeFraudRisk(transaction: Transaction): Promise<FraudAnalysis> {
-  // TODO: Create the API call with extended thinking enabled
-  //  const rawResponse = await client.messages.create({ ... });
-  //  const response = ensureParsedResponse(rawResponse as any); // Required for Vocareum
+  const userPrompt = `Analyze this transaction for fraud risk:
 
-  // Use client.messages.create() with these parameters:
+Transaction:
+- ID: ${transaction.id}
+- Amount: $${transaction.amount}
+- Merchant: ${transaction.merchant}
+- Category: ${transaction.category}
+- Location: ${transaction.location}
+- Time: ${transaction.time}
 
-  // TODO: Build the user prompt with transaction details
-  // Include:
-  //   - Transaction: id, amount, merchant, category, location, time
-  //   - Customer History: typicalAmount, typicalLocation, accountAgeDays, previousFlags
-  //   - Ask Claude to analyze for fraud patterns and provide risk assessment
+Customer History:
+- Typical transaction amount: $${transaction.customerHistory.typicalAmount}
+- Typical location: ${transaction.customerHistory.typicalLocation}
+- Account age: ${transaction.customerHistory.accountAgeDays} days
+- Previous fraud flags: ${transaction.customerHistory.previousFlags}
 
-  // TODO: Extract thinking steps and final response from content blocks
-  // Extended thinking responses have multiple content blocks:
-  //   - "thinking" blocks contain the reasoning process
-  //   - "text" blocks contain the final response
+Provide a fraud risk assessment with risk level (LOW, MEDIUM, HIGH, CRITICAL) and reasoning.`;
+
+  const rawResponse = await client.messages.create({
+    model,
+    max_tokens: 16000,
+    thinking: {
+      type: "enabled",
+      budget_tokens: 10000,
+    },
+    messages: [{ role: "user", content: userPrompt }],
+  });
+  const response = ensureParsedResponse(rawResponse as any);
+
   const thinkingSteps: string[] = [];
   let analysis = "";
 
-  // TODO: Loop through response.content and extract blocks
+  for (const block of response.content) {
+    if (block.type === "thinking") {
+      thinkingSteps.push((block as any).thinking);
+    } else if (block.type === "text") {
+      analysis = block.text;
+    }
+  }
 
-  // Placeholder return - replace with actual implementation
   return {
     transactionId: transaction.id,
     analysis,

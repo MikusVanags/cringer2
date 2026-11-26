@@ -91,13 +91,33 @@ export async function standardizeContract(
 ): Promise<StandardizedContract> {
   const outputPath = path.join(STANDARDIZED_FOLDER, outputFilename);
 
-  // TODO: Implement the function
+  try {
+    const result = query({
+      prompt: contractStandardizerPrompt(inputPath, outputPath),
+      options: {
+        model,
+        allowedTools: ["Read", "Write"],
+      },
+    });
 
-  return {
-    inputPath,
-    outputPath,
-    raw: '' // TODO: Return raw result
-  };
+    let raw = '';
 
-  // TODO: Catch any errors and re-throw with message: "Failed to standardize contract: {original message}"
+    for await (const message of result) {
+      if (message.type !== "result") continue;
+
+      if (message.subtype === "success") {
+        raw = message.result;
+      } else {
+        throw new Error(message.errors?.join("\n") || "Agent error");
+      }
+    }
+
+    return {
+      inputPath,
+      outputPath,
+      raw,
+    };
+  } catch (error) {
+    throw new Error(`Failed to standardize contract: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }

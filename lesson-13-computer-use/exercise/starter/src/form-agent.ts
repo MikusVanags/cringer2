@@ -38,9 +38,12 @@ const DISPLAY_HEIGHT = parseInt(process.env.DISPLAY_HEIGHT || "768");
  * - display_height_px: DISPLAY_HEIGHT
  */
 export function createComputerTool(): ComputerUseTool {
-  // TODO: (1) Implement this function
-  // HINT: The tool type must be exactly "computer_20250124"
-  throw new Error("TODO: Implement createComputerTool");
+  return {
+    type: "computer_20250124",
+    name: "computer",
+    display_width_px: DISPLAY_WIDTH,
+    display_height_px: DISPLAY_HEIGHT,
+  };
 }
 
 // -----------------------------------------------------------------------------
@@ -132,15 +135,14 @@ export async function runFormAutomationAgent(
       break;
     }
 
-    // TODO: (2a) Call Claude with computer use enabled
-    // HINT: Use client.beta.messages.create with:
-    // - model: "claude-sonnet-4-5-20250929"
-    // - max_tokens: 4096
-    // - system: systemPrompt
-    // - tools: tools (cast to Anthropic.Beta.BetaTool[])
-    // - messages: messages
-    // - betas: ["computer-use-2025-01-24"]
-    const response = null as any; // TODO: Replace with actual API call
+    const response = await client.beta.messages.create({
+      model: "claude-sonnet-4-5-20250929",
+      max_tokens: 4096,
+      system: systemPrompt,
+      tools: tools as Anthropic.Beta.BetaTool[],
+      messages,
+      betas: ["computer-use-2025-01-24"],
+    });
 
     console.log(`Stop reason: ${response.stop_reason}`);
 
@@ -166,40 +168,46 @@ export async function runFormAutomationAgent(
         const result = await executeAction(action);
         actionsExecuted++;
 
-        // TODO: (2b) Format the tool result
-        // HINT: If result.screenshot exists, return it as image content:
-        // {
-        //   type: "tool_result",
-        //   tool_use_id: block.id,
-        //   content: [{
-        //     type: "image",
-        //     source: { type: "base64", media_type: "image/png", data: result.screenshot }
-        //   }]
-        // }
-        // Otherwise, return as text content:
-        // {
-        //   type: "tool_result",
-        //   tool_use_id: block.id,
-        //   content: result.output || result.error || "Action completed",
-        //   is_error: !result.success
-        // }
-
-        // TODO: Implement tool result formatting and push to toolResults
+        if (result.screenshot) {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: block.id,
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: "image/png",
+                  data: result.screenshot,
+                },
+              },
+            ],
+          });
+        } else {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: block.id,
+            content: result.output || result.error || "Action completed",
+            is_error: !result.success,
+          });
+        }
       }
     }
 
-    // Check if done
     if (toolResults.length === 0 || response.stop_reason === "end_turn") {
       console.log("Agent completed");
       break;
     }
 
-    // TODO: (2c) Add assistant response and tool results to messages
-    // HINT: Push two messages:
-    // 1. { role: "assistant", content: response.content }
-    // 2. { role: "user", content: toolResults }
+    messages.push({
+      role: "assistant",
+      content: response.content,
+    });
 
-    // TODO: Implement message appending
+    messages.push({
+      role: "user",
+      content: toolResults,
+    });
   }
 
   return {

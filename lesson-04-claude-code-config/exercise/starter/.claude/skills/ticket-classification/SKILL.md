@@ -1,179 +1,163 @@
 ---
-name: TODO-skill-name
-description: TODO - Describe when to use this skill. Make it specific so Claude knows when to apply it (e.g., "Classify support tickets by urgency and category. Use when analyzing tickets, determining priority, or routing customer requests").
-allowed-tools: TODO, TODO
+name: ticket-classification
+description: Classify support tickets by urgency and category. Use when analyzing tickets, determining priority, routing customer requests, or when user asks to classify, triage, or categorize support tickets.
+allowed-tools: Read, Grep
 ---
 
-# TODO: Skill Title
+# Ticket Classification Skill
 
-<!-- TODO: Write an introduction explaining what this skill teaches -->
-
-This skill teaches Claude how to TODO.
+This skill teaches Claude how to classify support tickets by urgency and category for intelligent routing.
 
 ## When to Use This Skill
 
-<!-- TODO: List triggering phrases -->
-
 Use this skill when the user requests:
-- "TODO: Example phrase 1"
-- "TODO: Example phrase 2"
-- "TODO: Example phrase 3"
+- "Classify this ticket"
+- "Analyze this support request"
+- "What's the urgency of this ticket?"
+- "Route this customer request"
+- "Triage these tickets"
 
 ## Classification Matrix
-
-<!-- TODO: Create a classification matrix for urgency levels -->
 
 ### Urgency Levels
 
 | Level | Criteria | Response Time |
 |-------|----------|---------------|
-| **TODO** | TODO: What makes a ticket this urgency? | TODO |
-| **TODO** | TODO: What makes a ticket this urgency? | TODO |
-| **TODO** | TODO: What makes a ticket this urgency? | TODO |
-| **TODO** | TODO: What makes a ticket this urgency? | TODO |
+| **URGENT** | System down, security breach, data loss, can't login (all users) | Immediate |
+| **HIGH** | Core feature broken, production errors, enterprise customer affected | < 1 hour |
+| **MEDIUM** | Feature degraded, workaround available, standard customer issue | < 4 hours |
+| **LOW** | Questions, minor bugs, feature requests, documentation | < 24 hours |
 
 ### Urgency Keywords
 
-<!-- TODO: List keywords that indicate each urgency level -->
+**URGENT indicators:**
+- "system down", "outage", "all users affected", "can't access"
+- "security breach", "unauthorized access", "data loss"
+- "production broken", "critical failure", "complete outage"
+- "can't login" (affecting all/most users)
 
-**TODO urgency indicators:**
-- TODO: List keywords (e.g., "system down", "outage")
-- TODO: More keywords
+**HIGH indicators:**
+- "error", "500", "broken", "not working", "failed"
+- "doesn't work", "stopped working", "suddenly failing"
+- "enterprise", "business critical", "blocking"
+- "multiple users affected", "production issue"
 
-**TODO urgency indicators:**
-- TODO: List keywords
-- TODO: More keywords
+**MEDIUM indicators:**
+- "issue", "problem", "slow", "delayed"
+- "not working as expected", "performance degraded"
+- "workaround available", "intermittent"
+- "standard customer", "non-critical"
 
-**TODO urgency indicators:**
-- TODO: List keywords
-- TODO: More keywords
-
-**TODO urgency indicators:**
-- TODO: List keywords
-- TODO: More keywords
+**LOW indicators:**
+- "how do I", "question", "wondering", "can you"
+- "feature request", "enhancement", "suggestion"
+- "documentation", "guide", "tutorial"
+- "minor bug", "typo", "cosmetic issue"
 
 ### Category Classification
 
-<!-- TODO: Define how to categorize tickets -->
+**Technical:**
+- Error messages (500, 404, timeout, exception)
+- Stack traces and error codes
+- API issues, webhook failures, integration problems
+- Login, authentication, authorization errors
+- Performance issues (slow, timeout, connection)
+- Database, server, infrastructure problems
 
-**TODO Category:**
-- TODO: What indicates this category?
-- TODO: More indicators
+**Billing:**
+- Payment, invoice, charge, receipt
+- Subscription, plan, tier, upgrade, downgrade
+- Refund, credit, dispute, cancellation
+- Credit card, payment method, billing address
+- Pricing, cost, overage, limit
 
-**TODO Category:**
-- TODO: What indicates this category?
-- TODO: More indicators
-
-**TODO Category:**
-- TODO: What indicates this category?
-- TODO: More indicators
+**General:**
+- How-to questions ("How do I...")
+- Account settings, profile, preferences
+- Feature questions ("Does this support...")
+- Documentation requests
+- General inquiries
+- Onboarding help
 
 ## Classification Process
 
-<!-- TODO: Write step-by-step classification instructions -->
+Follow these steps:
 
-1. TODO: First step
-2. TODO: Second step
-3. TODO: Third step
-4. TODO: Fourth step
-5. TODO: Fifth step
+1. **Read the ticket subject and body**
+2. **Scan for urgency keywords** (URGENT > HIGH > MEDIUM > LOW)
+3. **Identify customer tier** (Enterprise vs Standard) if mentioned
+4. **Count affected users** if mentioned (more users = higher urgency)
+5. **Categorize by indicators** (error codes = technical, invoice = billing)
+6. **Apply classification matrix**
+7. **Determine routing** based on category and urgency
 
 ## Examples
 
-<!-- TODO: Provide at least 3 classification examples -->
-
-### Example 1: TODO - Category - Urgency Level
+### Example 1: Technical - HIGH
 
 ```
-Subject: TODO
-Body: TODO - Write a realistic ticket example
-```
-
-**Classification:**
-- Urgency: TODO
-- Category: TODO
-- Routing: TODO
-- Reasoning: TODO
-
-### Example 2: TODO - Category - Urgency Level
-
-```
-Subject: TODO
-Body: TODO - Write a realistic ticket example
+Subject: 500 Errors on API Endpoint
+Customer: Acme Corp (Enterprise)
+Body: We're getting 500 errors on /api/users endpoint. Started 2 hours ago.
+Affects our production app with 5,000 users.
+Error: "Internal Server Error: Database connection timeout"
 ```
 
 **Classification:**
-- Urgency: TODO
-- Category: TODO
-- Routing: TODO
-- Reasoning: TODO
+- **Urgency**: HIGH
+- **Category**: technical
+- **Routing**: engineering
+- **Reasoning**: Production errors affecting enterprise customer, specific error code (500), database issue, multiple users affected
 
-### Example 3: TODO - Category - Urgency Level
+### Example 2: Billing - MEDIUM
 
 ```
-Subject: TODO
-Body: TODO - Write a realistic ticket example
+Subject: Question about invoice charges
+Customer: Small Business Co (Standard)
+Body: My invoice shows $500 but I expected $400. Can you explain
+the additional $100 charge? I'd like this clarified before payment.
 ```
 
 **Classification:**
-- Urgency: TODO
-- Category: TODO
-- Routing: TODO
-- Reasoning: TODO
+- **Urgency**: MEDIUM
+- **Category**: billing
+- **Routing**: finance
+- **Reasoning**: Billing inquiry from standard customer, not blocking business, wants clarification, standard 4-hour SLA
+
+### Example 3: General - LOW
+
+```
+Subject: How to export data to CSV
+Customer: TechStartup Inc (Standard)
+Body: I'm trying to export our user data to CSV but can't find
+the export option. Not urgent, just planning for quarterly review.
+```
+
+**Classification:**
+- **Urgency**: LOW
+- **Category**: general
+- **Routing**: support
+- **Reasoning**: How-to question, user explicitly states "not urgent", feature question, 24-hour SLA acceptable
 
 ## Output Format
 
-<!-- TODO: Define how classification results should be formatted -->
-
-TODO: Explain output structure
+Standard classification result format:
 
 ```json
 {
-  "urgency": "TODO",
-  "category": "TODO",
-  "routing": "TODO",
-  "customer_tier": "TODO",
-  "sla_deadline": "TODO"
+  "urgency": "HIGH|MEDIUM|LOW|URGENT",
+  "category": "technical|billing|general",
+  "routing": "engineering|finance|support|escalation",
+  "customer_tier": "enterprise|standard",
+  "sla_deadline": "time remaining or deadline"
 }
 ```
 
 ## Quality Checklist
 
-<!-- TODO: Add a checklist for quality classification -->
-
 Before finalizing classification, verify:
 
-- [ ] TODO: First check
-- [ ] TODO: Second check
-- [ ] TODO: Third check
-- [ ] TODO: Fourth check
-
-## Tips
-
-<!-- TODO: Add helpful tips -->
-
-**Finding urgency indicators:**
-- TODO: Tip 1
-- TODO: Tip 2
-
-**Categorizing accurately:**
-- TODO: Tip 1
-- TODO: Tip 2
-
-**Routing decisions:**
-- TODO: Tip 1
-- TODO: Tip 2
-
-## Common Pitfalls
-
-<!-- TODO: List common mistakes to avoid -->
-
-❌ **Don't:**
-- TODO: Common mistake 1
-- TODO: Common mistake 2
-- TODO: Common mistake 3
-
-✅ **Do:**
-- TODO: Best practice 1
-- TODO: Best practice 2
-- TODO: Best practice 3
+- [ ] Urgency level matches keywords and customer tier
+- [ ] Category clearly determined by ticket content
+- [ ] Customer tier identified (enterprise gets priority)
+- [ ] Routing aligns with category and urgency

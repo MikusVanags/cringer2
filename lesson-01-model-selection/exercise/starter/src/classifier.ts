@@ -19,6 +19,7 @@ const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
+import { TICKETS } from "./sample-tickets.js";
 
 // -----------------------------------------------------------------------------
 // Helper: Call Claude and return the response with usage stats
@@ -28,18 +29,21 @@ async function callClaude(modelKey: ModelKey, system: string, userMessage: strin
   const model = MODELS[modelKey];
   const start = Date.now();
 
-  // TODO: Call Claude with the model and system prompt
-  //  const rawResponse = await client.messages.create({ ... });
-  //  const response = ensureParsedResponse(rawResponse as any); // Required for Vocareum
+  const rawResponse = await client.messages.create({
+    model: model.id,
+    max_tokens: 1024,
+    system,
+    messages: [{ role: "user", content: userMessage }],
+  });
+  const response = ensureParsedResponse(rawResponse as any);
 
   const ms = Date.now() - start;
-  const inputTokens = 0;
-  const outputTokens = 0;
+  const inputTokens = response.usage.input_tokens;
+  const outputTokens = response.usage.output_tokens;
 
   const cost = calculateCost(inputTokens, outputTokens, model);
 
-
-  const text = "";
+  const text = response.content[0].type === "text" ? response.content[0].text : "";
 
   return { text, inputTokens, outputTokens, ms, cost };
 }
@@ -51,14 +55,10 @@ async function callClaude(modelKey: ModelKey, system: string, userMessage: strin
 async function testHaiku() {
   console.log(`\n---  Haiku for Simple Classification ---\n`);
 
-  // TODO: Define system prompt
-  // Goal: Classify support ticket priority as: LOW, MEDIUM, HIGH, or URGENT
-  const system = `YOUR SYSTEM PROMPT HERE`;
+  const system = `You are a support ticket classifier. Analyze the ticket and respond with ONLY the priority level as one of: LOW, MEDIUM, HIGH, or URGENT.`;
 
-  // TODO: Call Claude with Haiku model
-  const result = null; // Replace with API call
+  const result = await callClaude("haiku", system, TICKETS.simple);
 
-  // TODO: Display results
   console.log(`Result: ${result.text}`);
   logStats(result);
 
@@ -72,20 +72,16 @@ async function testHaiku() {
 async function testSonnet() {
   console.log("\n---  Sonnet for Detailed Analysis ---\n");
 
-  // TODO: Define system prompt
-  // Goal: Analyze the support ticket and extract:
-  //   1. Priority level
-  //   2. Issue category
-  //   3. Key details
-  //   4. Recommended action
-  // Keep response concise
-  const system = `YOUR SYSTEM PROMPT HERE`;
+  const system = `You are a support ticket analyzer. Analyze the ticket and provide:
+1. Priority level (LOW, MEDIUM, HIGH, or URGENT)
+2. Issue category
+3. Key details summary
+4. Recommended action
 
-  // TODO: Call Claude with Sonnet model
-  // Use: callClaude("sonnet", system, TICKETS.moderate)
-  const result = null; // Replace with API call
+Keep your response concise and clear.`;
 
-  // TODO: Display results
+  const result = await callClaude("sonnet", system, TICKETS.moderate);
+
   console.log(`Result:\n${result.text}`);
   logStats(result);
 
@@ -99,20 +95,16 @@ async function testSonnet() {
 async function testOpus() {
   console.log("\n---  Opus for Complex Reasoning ---\n");
 
-  // TODO: Define system prompt
-  // Goal: Act as a senior support manager and provide:
-  //   1. Issue summary
-  //   2. Root cause hypothesis for each issue
-  //   3. Impact assessment (business, technical)
-  //   4. Prioritized action plan
-  // Encourage thorough thinking
-  const system = `YOUR SYSTEM PROMPT HERE`;
+  const system = `You are a senior support manager. Analyze this complex support ticket and provide:
+1. Issue summary
+2. Root cause hypothesis for each issue
+3. Impact assessment (business and technical)
+4. Prioritized action plan with timeline
 
-  // TODO: Call Claude with Opus model
-  // Use: callClaude("opus", system, TICKETS.complex)
-  const result = null; // Replace with API call
+Think deeply about interconnections between issues.`;
 
-  // TODO: Display results
+  const result = await callClaude("opus", system, TICKETS.complex);
+
   console.log(`Result:\n${result.text}`);
   logStats(result);
 
@@ -126,22 +118,25 @@ async function testOpus() {
 async function testCompare() {
   console.log("\n---  Model Comparison ---\n");
 
-  // TODO: Define system prompt for comparison
-  // Goal: Analyze ticket and provide:
-  //   1. Priority (low/medium/high/urgent)
-  //   2. Main issue
-  //   3. One recommended action
-  const system = `YOUR SYSTEM PROMPT HERE`;
+  const system = `Analyze this support ticket and provide:
+1. Priority (low/medium/high/urgent)
+2. Main issue
+3. One recommended action`;
 
-  // TODO: Call all three models with the same task
-  // Loop through: ["haiku", "sonnet", "opus"]
-  // Store results in array with: { model, text, ms, inputTokens, outputTokens, cost }
   const results = [];
-  // YOUR CODE HERE
 
-  // TODO: Display comparison table
+  for (const modelKey of ["haiku", "sonnet", "opus"] as ModelKey[]) {
+    const result = await callClaude(modelKey, system, TICKETS.moderate);
+    results.push({
+      model: MODELS[modelKey].name,
+      ms: result.ms,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      cost: result.cost,
+    });
+  }
+
   displayComparison(results);
-  // Note: displayComparison() function handles the table formatting
 
   console.log("\n💡 Pick the right model for the job!");
 }
@@ -156,11 +151,10 @@ async function main() {
   console.log("  Scenario: Customer Support Ticket System");
   console.log("=".repeat(60));
 
-  // TODO: Uncomment each step as you complete it
-  // await testHaiku();
-  // await testSonnet();
-  // await testOpus();
-  // await testCompare();
+  await testHaiku();
+  await testSonnet();
+  await testOpus();
+  await testCompare();
 }
 
 main().catch(console.error);

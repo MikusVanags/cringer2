@@ -37,19 +37,42 @@ export function evaluateToolCall(trace: AgentTrace): EvaluatorResult {
   const expectedTool = "mcp__sentiment-analyzer__analyze_sentiment";
   const toolCalls = trace.toolCalls;
 
-  // TODO: Step 1 - Check if any tool was called
+  if (toolCalls.length === 0) {
+    return {
+      name: "Tool Call Evaluator",
+      passed: false,
+      score: 0,
+      details: "No tool calls were made",
+    };
+  }
 
-  // TODO: Step 2 - Check if the correct tool was called
+  const correctToolCalled = toolCalls.some(call => call.name === expectedTool);
+  if (!correctToolCalled) {
+    return {
+      name: "Tool Call Evaluator",
+      passed: false,
+      score: 0.25,
+      details: `Expected tool '${expectedTool}' was not called. Called: ${toolCalls.map(c => c.name).join(", ")}`,
+    };
+  }
 
-  // TODO: Step 3 - Check if text parameter was provided
+  const sentimentCall = toolCalls.find(call => call.name === expectedTool);
+  const hasTextInput = sentimentCall?.input && typeof sentimentCall.input.text === "string";
 
-  // TODO: Step 4 - Return success if all checks pass
+  if (!hasTextInput) {
+    return {
+      name: "Tool Call Evaluator",
+      passed: false,
+      score: 0.5,
+      details: "Tool was called but 'text' parameter was missing or invalid",
+    };
+  }
 
   return {
     name: "Tool Call Evaluator",
-    passed: false,
-    score: 0,
-    details: "Not implemented",
+    passed: true,
+    score: 1,
+    details: `Correctly called '${expectedTool}' with text parameter`,
   };
 }
 
@@ -61,19 +84,53 @@ export function evaluateToolCall(trace: AgentTrace): EvaluatorResult {
 export function evaluateSchemaValidity(trace: AgentTrace): EvaluatorResult {
   const result = trace.result;
 
-  // TODO: Step 1 - Check if result exists
+  if (!result) {
+    return {
+      name: "Schema Validity Evaluator",
+      passed: false,
+      score: 0,
+      details: "No result was returned from the agent",
+    };
+  }
 
-  // TODO: Step 2 - Validate against Zod schema
+  const validation = SentimentAnalysisSchema.safeParse(result);
 
-  // TODO: Step 3 - Check all required fields are valid
+  if (!validation.success) {
+    const errors = validation.error.errors.map(e => `${e.path.join(".")}: ${e.message}`);
+    return {
+      name: "Schema Validity Evaluator",
+      passed: false,
+      score: 0.5,
+      details: `Schema validation failed: ${errors.join("; ")}`,
+    };
+  }
 
-  // TODO: Step 4 - Return success if all fields valid
+  const checks = [
+    { field: "text", valid: typeof result.text === "string" && result.text.length > 0 },
+    { field: "sentiment", valid: ["positive", "negative", "neutral"].includes(result.sentiment) },
+    { field: "confidence", valid: result.confidence >= 0 && result.confidence <= 1 },
+    { field: "keywords", valid: Array.isArray(result.keywords) },
+    { field: "explanation", valid: typeof result.explanation === "string" && result.explanation.length > 0 },
+  ];
+
+  const passedChecks = checks.filter(c => c.valid).length;
+  const score = passedChecks / checks.length;
+
+  if (score < 1) {
+    const failedFields = checks.filter(c => !c.valid).map(c => c.field);
+    return {
+      name: "Schema Validity Evaluator",
+      passed: false,
+      score,
+      details: `Some fields are invalid: ${failedFields.join(", ")}`,
+    };
+  }
 
   return {
     name: "Schema Validity Evaluator",
-    passed: false,
-    score: 0,
-    details: "Not implemented",
+    passed: true,
+    score: 1,
+    details: "All schema fields are valid",
   };
 }
 
@@ -88,18 +145,41 @@ export function evaluateAccuracy(
 ): EvaluatorResult {
   const result = trace.result;
 
-  // TODO: Step 1 - Check if result exists
-  // If !result, return failed result with score 0
+  if (!result) {
+    return {
+      name: "Accuracy Evaluator",
+      passed: false,
+      score: 0,
+      details: "No result to evaluate",
+    };
+  }
 
-  // TODO: Step 2 - Compare actual vs expected sentiment
+  const actualSentiment = result.sentiment;
+  const expectedSentiment = testCase.expectedSentiment;
 
-  // TODO: Step 3 - Return appropriate result based on match
+  if (actualSentiment === expectedSentiment) {
+    return {
+      name: "Accuracy Evaluator",
+      passed: true,
+      score: 1,
+      details: `Correctly classified as '${expectedSentiment}'`,
+    };
+  }
+
+  if (actualSentiment === "neutral") {
+    return {
+      name: "Accuracy Evaluator",
+      passed: false,
+      score: 0.5,
+      details: `Expected '${expectedSentiment}' but got 'neutral'`,
+    };
+  }
 
   return {
     name: "Accuracy Evaluator",
     passed: false,
     score: 0,
-    details: "Not implemented",
+    details: `Expected '${expectedSentiment}' but got '${actualSentiment}'`,
   };
 }
 
