@@ -66,7 +66,7 @@ Customer History:
 Provide a fraud risk assessment with risk level (LOW, MEDIUM, HIGH, CRITICAL) and reasoning.`;
 
   const rawResponse = await client.messages.create({
-    model,
+    model: model as Model,
     max_tokens: 16000,
     thinking: {
       type: "enabled",
